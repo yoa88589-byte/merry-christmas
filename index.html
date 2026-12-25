@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Merry Christmas for You — 3D Interactive Christmas Tree</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Great+Vibes&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #ffffff;
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: #1e293b;
+      user-select: none;
+      touch-action: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* Overlay Layout - teks tidak menutupi area tengah pohon */
+    .ui-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: env(safe-area-inset-top, 12px) 16px env(safe-area-inset-bottom, 14px);
+    }
+
+    /* Header / Judul Kaligrafi Emas Bersinar */
+    .header-area {
+      width: 100%;
+      text-align: center;
+      padding-top: clamp(6px, 1.5vh, 18px);
+      position: relative;
+    }
+
+    .christmas-title {
+      font-family: 'Great Vibes', 'Brush Script MT', 'Segoe Script', cursive;
+      font-size: clamp(2.15rem, 6.2vw, 4.6rem);
+      font-weight: 400;
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      background: linear-gradient(
+        180deg,
+        #f5c43d 0%,
+        #d9920b 45%,
+        #a36300 85%,
+        #7c4800 100%
+      );
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 10px rgba(245, 185, 45, 0.45))
+              drop-shadow(0 2px 4px rgba(120, 75, 0, 0.22));
+      animation: titleGlow 3.2s ease-in-out infinite alternate;
+      padding: 0 48px;
+    }
+
+    @keyframes titleGlow {
+      0% {
+        filter: drop-shadow(0 0 8px rgba(245, 185, 45, 0.35))
+                drop-shadow(0 2px 4px rgba(120, 75, 0, 0.18));
+      }
+      100% {
+        filter: drop-shadow(0 0 18px rgba(255, 200, 60, 0.72))
+                drop-shadow(0 3px 6px rgba(140, 88, 0, 0.28));
+      }
+    }
+
+    /* Tombol Musik Natal */
+    .music-btn {
+      pointer-events: auto;
+      position: fixed;
+      top: clamp(12px, 2vh, 22px);
+      right: clamp(12px, 2.2vw, 24px);
+      z-index: 20;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 15px;
+      border-radius: 999px;
+      border: 1px solid rgba(202, 138, 4, 0.45);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #925c04;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.10);
+      transition: all 0.28s ease;
+    }
+
+    .music-btn:hover {
+      background: #ffffff;
+      border-color: #ca8a04;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(202, 138, 4, 0.22);
+    }
+
+    .music-btn:active {
+      transform: scale(0.97);
+    }
+
+    .music-btn.playing {
+      background: linear-gradient(135deg, #eab308, #b45309);
+      border-color: #a16207;
+      color: #ffffff;
+      box-shadow: 0 4px 18px rgba(217, 119, 6, 0.35);
+    }
+
+    .music-icon {
+      width: 17px;
+      height: 17px;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Footer Teks di Bawah Pohon */
+    .footer-area {
+      width: 100%;
+      max-width: 780px;
+      text-align: center;
+      padding: 14px 16px clamp(8px, 1.8vh, 16px);
+      background: radial-gradient(
+        ellipse at center bottom,
+        rgba(255, 255, 255, 0.88) 0%,
+        rgba(255, 255, 255, 0.58) 65%,
+        transparent 100%
+      );
+      border-radius: 18px;
+    }
+
+    .main-message {
+      font-family: 'Cinzel', Georgia, serif;
+      font-size: clamp(0.88rem, 2.3vw, 1.22rem);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #991b1b;
+      text-shadow: 0 1px 8px rgba(255, 255, 255, 0.9);
+      margin-bottom: 6px;
+    }
+
+    .quote-wrapper {
+      min-height: clamp(2.8em, 6vh, 3.3em);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .rotating-quote {
+      font-size: clamp(0.78rem, 1.85vw, 1.02rem);
+      line-height: 1.45;
+      color: #1e293b;
+      font-weight: 500;
+      font-style: italic;
+      text-shadow: 0 1px 6px rgba(255, 255, 255, 0.95);
+      opacity: 1;
+      transform: translateY(0);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+      max-width: 680px;
+    }
+
+    .rotating-quote.fade-out {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+
+    .hint-text {
+      margin-top: 6px;
+      font-size: clamp(0.65rem, 1.4vw, 0.76rem);
+      color: #64748b;
+      letter-spacing: 0.03em;
+    }
+
+    @media (max-width: 640px) {
+      .christmas-title {
+        padding: 0 6px;
+        margin-top: 34px;
+      }
+      .music-btn {
+        top: 10px;
+        right: 10px;
+        padding: 7px 12px;
+        font-size: 0.76rem;
+      }
+      .footer-area {
+        padding: 10px 8px 6px;
+      }
+      .quote-wrapper {
+        min-height: 3.4em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <button id="musicToggle" class="music-btn" type="button" aria-label="Nyalakan atau matikan musik Natal">
+    <svg class="music-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+      <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+    </svg>
+    <span id="musicLabel">Musik Lonceng: Mati</span>
+  </button>
+
+  <div class="ui-layer">
+    <header class="header-area">
+      <h1 class="christmas-title">Merry Christmas for You</h1>
+    </header>
+
+    <footer class="footer-area">
+      <p class="main-message">Today our Lord and Savior, Jesus Christ, was born.</p>
+      <div class="quote-wrapper">
+        <p id="rotatingQuote" class="rotating-quote">
+          "For unto you is born this day in the city of David a Saviour, which is Christ the Lord." (Luke 2:11)
+        </p>
+      </div>
+      <p class="hint-text">Geser untuk putar &bull; Scroll/cubit untuk zoom &bull; Klik layar untuk percikan kembang api</p>
+    </footer>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      /* ============================================================
+         1. ROTATING CHRISTMAS QUOTES (SETIAP 4 DETIK DENGAN FADE)
+         ============================================================ */
+      const quotes = [
+        '"For unto you is born this day in the city of David a Saviour, which is Christ the Lord." (Luke 2:11)',
+        '"Glory to God in the highest, and on earth peace." (Luke 2:14)',
+        '"For unto us a child is born, unto us a son is given." (Isaiah 9:6)',
+        '"May the love of Christ fill your heart and home."',
+        '"Wishing you joy, peace, and hope this Christmas."',
+        '"Let His light shine in your life today and always."',
+        '"Selamat Hari Natal, damai dan sukacita menyertai kita semua."'
+      ];
+
+      let quoteIndex = 0;
+      const quoteEl = document.getElementById('rotatingQuote');
+
+      setInterval(() => {
+        quoteEl.classList.add('fade-out');
+        setTimeout(() => {
+          quoteIndex = (quoteIndex + 1) % quotes.length;
+          quoteEl.textContent = quotes[quoteIndex];
+          quoteEl.classList.remove('fade-out');
+        }, 620);
+      }, 4000);
+
+      /* ============================================================
+         2. MUSIK LONCENG NATAL (WEB AUDIO API TANPA FILE EKSTERNAL)
+         ============================================================ */
+      class ChristmasBellMusic {
+        constructor() {
+          this.ctx = null;
+          this.isPlaying = false;
+          this.timerId = null;
+          this.stepIndex = 0;
+          this.masterGain = null;
+          this.delayNode = null;
+
+          this.N = {
+            R: 0,
+            C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88,
+            C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99, A5: 880.00, B5: 987.77,
+            C6: 1046.50
+          };
+
+          const N = this.N;
+          this.score = [
+            [N.G4, N.C4, 1.5], [N.A4, N.R, 0.5], [N.G4, N.R, 1.0],
+            [N.E4, N.C4, 3.0],
+            [N.G4, N.G4, 1.5], [N.A4, N.R, 0.5], [N.G4, N.R, 1.0],
+            [N.E4, N.C4, 3.0],
+            [N.D5, N.G4, 2.0], [N.D5, N.R, 1.0],
+            [N.B4, N.G4, 3.0],
+            [N.C5, N.C4, 2.0], [N.C5, N.R, 1.0],
+            [N.G4, N.E4, 3.0],
+
+            [N.A4, N.F4, 2.0], [N.A4, N.R, 1.0],
+            [N.C5, N.F4, 1.5], [N.B4, N.R, 0.5], [N.A4, N.R, 1.0],
+            [N.G4, N.C4, 1.5], [N.A4, N.R, 0.5], [N.G4, N.R, 1.0],
+            [N.E4, N.C4, 3.0],
+
+            [N.C5, N.C4, 1.0], [N.B4, N.G4, 0.75], [N.A4, N.F4, 0.25], [N.G4, N.E4, 1.5],
+            [N.F4, N.D4, 0.5], [N.E4, N.C4, 1.0], [N.D4, N.G4, 1.0], [N.C4, N.C4, 1.5],
+            [N.G4, N.E4, 0.5], [N.A4, N.F4, 1.5], [N.A4, N.R, 0.5],
+            [N.B4, N.G4, 1.5], [N.B4, N.R, 0.5], [N.C5, N.C4, 2.0],
+
+            [N.E5, N.C4, 0.75], [N.E5, N.R, 0.75], [N.E5, N.G4, 1.5],
+            [N.E5, N.C4, 0.75], [N.E5, N.R, 0.75], [N.E5, N.G4, 1.5],
+            [N.E5, N.C4, 0.75], [N.G5, N.E4, 0.75], [N.C5, N.G4, 1.1], [N.D5, N.G4, 0.4], [N.E5, N.C4, 2.5],
+            [N.F5, N.F4, 0.75], [N.F5, N.R, 0.75], [N.F5, N.A4, 1.0], [N.F5, N.R, 0.5],
+            [N.F5, N.C4, 0.75], [N.E5, N.G4, 0.75], [N.E5, N.E4, 0.75], [N.E5, N.R, 0.75],
+            [N.E5, N.G4, 0.75], [N.D5, N.F4, 0.75], [N.D5, N.G4, 0.75], [N.E5, N.E4, 0.75],
+            [N.D5, N.G4, 1.5], [N.G5, N.G4, 1.5]
+          ];
+        }
+
+        initAudio() {
+          if (this.ctx) return;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.28;
+
+          this.delayNode = this.ctx.createDelay(1.0);
+          this.delayNode.delayTime.value = 0.32;
+
+          const feedback = this.ctx.createGain();
+          feedback.gain.value = 0.34;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.value = 2600;
+
+          this.delayNode.connect(filter);
+          filter.connect(feedback);
+          feedback.connect(this.delayNode);
+
+          this.masterGain.connect(this.ctx.destination);
+          this.masterGain.connect(this.delayNode);
+          filter.connect(this.ctx.destination);
+        }
+
+        playBell(freq, durationSec, volume = 0.45) {
+          if (!this.ctx || !freq) return;
+          const now = this.ctx.currentTime;
+
+          const noteGain = this.ctx.createGain();
+          noteGain.gain.setValueAtTime(0.0001, now);
+          noteGain.gain.linearRampToValueAtTime(volume, now + 0.014);
+          noteGain.gain.exponentialRampToValueAtTime(volume * 0.35, now + 0.25);
+          noteGain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(1.2, durationSec * 1.4));
+          noteGain.connect(this.masterGain);
+
+          const partials = [
+            { mult: 1.0, amp: 1.0, type: 'sine' },
+            { mult: 2.0, amp: 0.45, type: 'sine' },
+            { mult: 2.98, amp: 0.16, type: 'triangle' },
+            { mult: 4.02, amp: 0.08, type: 'sine' }
+          ];
+
+          partials.forEach((p) => {
+            const osc = this.ctx.createOscillator();
+            const pGain = this.ctx.createGain();
+            osc.type = p.type;
+            osc.frequency.setValueAtTime(freq * p.mult, now);
+            pGain.gain.value = p.amp;
+            osc.connect(pGain);
+            pGain.connect(noteGain);
+            osc.start(now);
+            osc.stop(now + Math.max(1.3, durationSec * 1.5));
+          });
+        }
+
+        scheduleNext() {
+          if (!this.isPlaying) return;
+          const [melody, bass, beats] = this.score[this.stepIndex];
+          const beatMs = 460;
+          const durationSec = (beats * beatMs) / 1000;
+
+          if (melody) this.playBell(melody, durationSec, 0.48);
+          if (bass) this.playBell(bass, durationSec * 1.2, 0.22);
+
+          this.stepIndex = (this.stepIndex + 1) % this.score.length;
+          this.timerId = setTimeout(() => this.scheduleNext(), beats * beatMs);
+        }
+
+        toggle() {
+          this.initAudio();
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+
+          if (this.isPlaying) {
+            this.isPlaying = false;
+            clearTimeout(this.timerId);
+            return false;
+          } else {
+            this.isPlaying = true;
+            this.stepIndex = 0;
+            this.scheduleNext();
+            return true;
+          }
+        }
+      }
+
+      const bellMusic = new ChristmasBellMusic();
+      const musicBtn = document.getElementById('musicToggle');
+      const musicLabel = document.getElementById('musicLabel');
+
+      musicBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const playing = bellMusic.toggle();
+        musicBtn.classList.toggle('playing', playing);
+        musicLabel.textContent = playing ? 'Musik Lonceng: Nyala' : 'Musik Lonceng: Mati';
+      });
+
+      /* ============================================================
+         3. SETUP SCENE THREE.JS R128 (LATAR PUTIH BERSIH)
+         ============================================================ */
+      const container = document.getElementById('canvas-container');
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xffffff);
+      scene.fog = new THREE.FogExp2(0xffffff, 0.013);
+
+      const camera = new THREE.PerspectiveCamera(
+        46,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        180
+      );
+
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        powerPreference: 'high-performance'
+      });
+      renderer.setClearColor(0xffffff, 1);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      container.appendChild(renderer.domElement);
+
+      // Tekstur Lingkaran Lembut (untuk partikel daun, kembang api, halo)
+      function createGlowTexture(innerColor, midColor, outerColor) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        const grad = ctx.createRadialGradient(64, 64, 2, 64, 64, 64);
+        grad.addColorStop(0, innerColor);
+        grad.addColorStop(0.42, midColor);
+        grad.addColorStop(1, outerColor);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 128, 128);
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // Tekstur Garis Merah-Putih Candy Cane
+      function createCandyCaneTexture() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 128, 128);
+        ctx.fillStyle = '#d91b2e';
+        for (let i = -128; i < 256; i += 32) {
+          ctx.beginPath();
+          ctx.moveTo(i, 0);
+          ctx.lineTo(i + 16, 0);
+          ctx.lineTo(i + 144, 128);
+          ctx.lineTo(i + 128, 128);
+          ctx.closePath();
+          ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.repeat.set(1, 6);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      const particleTex = createGlowTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0.85)', 'rgba(255,255,255,0)');
+      const softHaloTex = createGlowTexture('rgba(255,255,255,0.95)', 'rgba(255,255,255,0.4)', 'rgba(255,255,255,0)');
+      const snowFlakeTex = createGlowTexture('rgba(225,242,255,1)', 'rgba(147,197,253,0.75)', 'rgba(147,197,253,0)');
+
+      const starFlareTex = (function () {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(128, 128, 4, 128, 128, 118);
+        g.addColorStop(0, 'rgba(255,215,64,1)');
+        g.addColorStop(0.24, 'rgba(245,158,11,0.75)');
+        g.addColorStop(0.58, 'rgba(245,158,11,0.18)');
+        g.addColorStop(1, 'rgba(245,158,11,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 256, 256);
+
+        ctx.save();
+        ctx.translate(128, 128);
+        for (let r = 0; r < 2; r++) {
+          const rayGrad = ctx.createLinearGradient(-122, 0, 122, 0);
+          rayGrad.addColorStop(0, 'rgba(245,158,11,0)');
+          rayGrad.addColorStop(0.5, 'rgba(251,191,36,0.95)');
+          rayGrad.addColorStop(1, 'rgba(245,158,11,0)');
+          ctx.fillStyle = rayGrad;
+          ctx.fillRect(-122, -4, 244, 8);
+          ctx.rotate(Math.PI / 2);
+        }
+        ctx.restore();
+        return new THREE.CanvasTexture(c);
+      })();
+
+      /* ============================================================
+         4. PENCAHAYAAN CERAH & BINTANG DI LANGIT PUTIH
+         ============================================================ */
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+      scene.add(ambientLight);
+
+      const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbd5e1, 0.72);
+      scene.add(hemiLight);
+
+      const sunDirLight = new THREE.DirectionalLight(0xfffbeb, 1.05);
+      sunDirLight.position.set(10, 18, 12);
+      sunDirLight.castShadow = true;
+      sunDirLight.shadow.mapSize.width = 1024;
+      sunDirLight.shadow.mapSize.height = 1024;
+      sunDirLight.shadow.camera.near = 2;
+      sunDirLight.shadow.camera.far = 45;
+      const d = 11;
+      sunDirLight.shadow.camera.left = -d;
+      sunDirLight.shadow.camera.right = d;
+      sunDirLight.shadow.camera.top = d;
+      sunDirLight.shadow.camera.bottom = -d;
+      sunDirLight.shadow.bias = -0.001;
+      scene.add(sunDirLight);
+
+      // Bintang berkelap-kelip bernuansa emas & biru langit lembut agar terlihat di latar putih
+      const starCount = 900;
+      const starPos = new Float32Array(starCount * 3);
+      const starSize = new Float32Array(starCount);
+      const starPhase = new Float32Array(starCount);
+      const starColor = new Float32Array(starCount * 3);
+
+      for (let i = 0; i < starCount; i++) {
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(Math.random() * 0.85 + 0.15);
+        const radius = 58 + Math.random() * 18;
+        starPos[i * 3] = radius * Math.sin(phi) * Math.cos(theta);
+        starPos[i * 3 + 1] = radius * Math.cos(phi);
+        starPos[i * 3 + 2] = radius * Math.sin(phi) * Math.sin(theta);
+
+        starSize[i] = 1.6 + Math.random() * 2.4;
+        starPhase[i] = Math.random() * Math.PI * 2;
+
+        const tint = Math.random();
+        const col = tint > 0.55
+          ? new THREE.Color(0xf59e0b) // kilau emas
+          : tint > 0.25
+          ? new THREE.Color(0x60a5fa) // biru es
+          : new THREE.Color(0xfbbf24);
+        starColor[i * 3] = col.r;
+        starColor[i * 3 + 1] = col.g;
+        starColor[i * 3 + 2] = col.b;
+      }
+
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSize, 1));
+      starGeo.setAttribute('aPhase', new THREE.BufferAttribute(starPhase, 1));
+      starGeo.setAttribute('aColor', new THREE.BufferAttribute(starColor, 3));
+
+      const starUniforms = { uTime: { value: 0 } };
+      const starMat = new THREE.ShaderMaterial({
+        uniforms: starUniforms,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.NormalBlending,
+        vertexShader: `
+          attribute float aSize;
+          attribute float aPhase;
+          attribute vec3 aColor;
+          uniform float uTime;
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            vColor = aColor;
+            vAlpha = 0.25 + 0.55 * sin(uTime * 2.1 + aPhase);
+            vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+            gl_PointSize = aSize * (200.0 / -mvPosition.z);
+            gl_Position = projectionMatrix * mvPosition;
+          }
+        `,
+        fragmentShader: `
+          varying vec3 vColor;
+          varying float vAlpha;
+          void main() {
+            float d = length(gl_PointCoord - vec2(0.5));
+            if (d > 0.5) discard;
+            float glow = smoothstep(0.5, 0.08, d);
+            gl_FragColor = vec4(vColor, glow * vAlpha);
+          }
+        `
+      });
+      scene.add(new THREE.Points(starGeo, starMat));
+
+      // Bintang Betlehem Emas di Langit
+      const bethlehemGroup = new THREE.Group();
+      bethlehemGroup.position.set(5.2, 11.2, -10.0);
+      const bethSprite = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: starFlareTex,
+          color: 0xffffff,
+          transparent: true,
+          blending: THREE.NormalBlending,
+          depthWrite: false
+        })
+      );
+      bethSprite.scale.set(4.8, 4.8, 1);
+      bethlehemGroup.add(bethSprite);
+
+      const bethLight = new THREE.PointLight(0xffd24c, 1.2, 26);
+      bethlehemGroup.add(bethLight);
+      scene.add(bethlehemGroup);
+
+      /* ============================================================
+         5. HAMPARAN SALJU DI BAWAH POHON
+         ============================================================ */
+      const groundGeo = new THREE.CircleGeometry(38, 64, 0, Math.PI * 2);
+      groundGeo.rotateX(-Math.PI / 2);
+      const gPos = groundGeo.attributes.position;
+      for (let i = 0; i < gPos.count; i++) {
+        const x = gPos.getX(i);
+        const z = gPos.getZ(i);
+        const dist = Math.sqrt(x * x + z * z);
+        const mound = Math.exp(-dist * dist * 0.055) * 0.42;
+        const ripple = Math.sin(x * 0.45) * Math.cos(z * 0.45) * 0.12;
+        gPos.setY(i, mound + ripple * Math.min(1, dist / 4));
+      }
+      groundGeo.computeVertexNormals();
+
+      const groundMat = new THREE.MeshStandardMaterial({
+        color: 0xeaf2fc,
+        roughness: 0.85,
+        metalness: 0.02
+      });
+      const groundMesh = new THREE.Mesh(groundGeo, groundMat);
+      groundMesh.receiveShadow = true;
+      scene.add(groundMesh);
+
+      // Partikel kilauan biru es lembut di hamparan salju
+      const sparkleCount = 380;
+      const spkPos = new Float32Array(sparkleCount * 3);
+      for (let i = 0; i < sparkleCount; i++) {
+        const r = Math.sqrt(Math.random()) * 13;
+        const a = Math.random() * Math.PI * 2;
+        const x = Math.cos(a) * r;
+        const z = Math.sin(a) * r;
+        const mound = Math.exp(-r * r * 0.055) * 0.42;
+        spkPos[i * 3] = x;
+        spkPos[i * 3 + 1] = mound + 0.05;
+        spkPos[i * 3 + 2] = z;
+      }
+      const spkGeo = new THREE.BufferGeometry();
+      spkGeo.setAttribute('position', new THREE.BufferAttribute(spkPos, 3));
+      const spkMat = new THREE.PointsMaterial({
+        size: 0.14,
+        map: snowFlakeTex,
+        color: 0x93c5fd,
+        transparent: true,
+        opacity: 0.65,
+        blending: THREE.NormalBlending,
+        depthWrite: false
+      });
+      scene.add(new THREE.Points(spkGeo, spkMat));
+
+      /* ============================================================
+         6. POHON NATAL 3D (BERTINGKAT, RIBUAN PARTIKEL, HIASAN LENGKAP)
+         ============================================================ */
+      const treeGroup = new THREE.Group();
+      scene.add(treeGroup);
+
+      // Batang Pohon Cokelat
+      const trunkGeo = new THREE.CylinderGeometry(0.28, 0.48, 1.75, 16);
+      const trunkMat = new THREE.MeshStandardMaterial({
+        color: 0x6b3e1f,
+        roughness: 0.9,
+        metalness: 0.02
+      });
+      const trunk = new THREE.Mesh(trunkGeo, trunkMat);
+      trunk.position.y = 0.95;
+      trunk.castShadow = true;
+      trunk.receiveShadow = true;
+      treeGroup.add(trunk);
+
+      const tiers = 7;
+      const treeBottomY = 1.25;
+      const treeTopY = 8.75;
+      const treeHeight = treeTopY - treeBottomY;
+      const maxRadius = 3.05;
+
+      for (let t = 0; t < tiers; t++) {
+        const progress = t / tiers;
+        const tierBaseY = treeBottomY + progress * (treeHeight * 0.84);
+        const tierH = (treeHeight / tiers) * 1.55;
+        const tierR = maxRadius * (1 - progress * 0.82);
+
+        const coneGeo = new THREE.ConeGeometry(tierR * 0.86, tierH, 24);
+        const coneMat = new THREE.MeshStandardMaterial({
+          color: t % 2 === 0 ? 0x0b4f27 : 0x116333,
+          roughness: 0.85,
+          metalness: 0.04
+        });
+        const cone = new THREE.Mesh(coneGeo, coneMat);
+        cone.position.y = tierBaseY + tierH * 0.42;
+        cone.castShadow = true;
+        cone.receiveShadow = true;
+        treeGroup.add(cone);
+      }
+
+      function getTreeRadiusAt(y) {
+        const norm = Math.max(0, Math.min(1, (y - treeBottomY) / treeHeight));
+        const tierWave = ((norm * tiers) % 1);
+        const tierFlare = 1.0 - tierWave * 0.34;
+        const baseEnvelope = maxRadius * Math.pow(1 - norm, 0.86);
+        return Math.max(0.12, baseEnvelope * (0.78 + 0.32 * tierFlare));
+      }
+
+      // Ribuan Partikel Daun Hijau Bertingkat
+      const needleCount = 6400;
+      const needlePos = new Float32Array(needleCount * 3);
+      const needleCol = new Float32Array(needleCount * 3);
+
+      const greenPalette = [
+        new THREE.Color(0x0f5c2e),
+        new THREE.Color(0x15803d),
+        new THREE.Color(0x166534),
+        new THREE.Color(0x22a352),
+        new THREE.Color(0x155e33)
+      ];
+      const frostColor = new THREE.Color(0xbae6fd);
+
+      for (let i = 0; i < needleCount; i++) {
+        const u = Math.random();
+        const y = treeBottomY + Math.pow(u, 0.85) * treeHeight;
+        const maxR = getTreeRadiusAt(y);
+        const rShell = maxR * (0.68 + Math.random() * 0.38);
+        const angle = Math.random() * Math.PI * 2;
+
+        needlePos[i * 3] = Math.cos(angle) * rShell;
+        needlePos[i * 3 + 1] = y + (Math.random() - 0.5) * 0.16;
+        needlePos[i * 3 + 2] = Math.sin(angle) * rShell;
+
+        let col;
+        if (Math.random() > 0.93 && rShell > maxR * 0.92) {
+          col = frostColor;
+        } else {
+          col = greenPalette[Math.floor(Math.random() * greenPalette.length)];
+        }
+        needleCol[i * 3] = col.r;
+        needleCol[i * 3 + 1] = col.g;
+        needleCol[i * 3 + 2] = col.b;
+      }
+
+      const needleGeo = new THREE.BufferGeometry();
+      needleGeo.setAttribute('position', new THREE.BufferAttribute(needlePos, 3));
+      needleGeo.setAttribute('color', new THREE.BufferAttribute(needleCol, 3));
+
+      const needleMat = new THREE.PointsMaterial({
+        size: 0.23,
+        map: particleTex,
+        vertexColors: true,
+        transparent: true,
+        opacity: 0.96,
+        blending: THREE.NormalBlending,
+        depthWrite: false
+      });
+      const needlePoints = new THREE.Points(needleGeo, needleMat);
+      treeGroup.add(needlePoints);
+
+      // Bintang Emas Bercahaya di Puncak Pohon
+      const starShape = new THREE.Shape();
+      const outerStarR = 0.58;
+      const innerStarR = 0.25;
+      for (let i = 0; i < 10; i++) {
+        const rad = i % 2 === 0 ? outerStarR : innerStarR;
+        const ang = (i * Math.PI) / 5 - Math.PI / 2;
+        const sx = Math.cos(ang) * rad;
+        const sy = Math.sin(ang) * rad;
+        if (i === 0) starShape.moveTo(sx, sy);
+        else starShape.lineTo(sx, sy);
+      }
+      starShape.closePath();
+
+      const topperGeo = new THREE.ExtrudeGeometry(starShape, {
+        depth: 0.14,
+        bevelEnabled: true,
+        bevelThickness: 0.06,
+        bevelSize: 0.05,
+        bevelSegments: 2
+      });
+      topperGeo.center();
+
+      const topperMat = new THREE.MeshStandardMaterial({
+        color: 0xfbbf24,
+        emissive: 0xd97706,
+        emissiveIntensity: 0.45,
+        metalness: 0.78,
+        roughness: 0.18
+      });
+      const topperStar = new THREE.Mesh(topperGeo, topperMat);
+      topperStar.position.y = treeTopY + 0.42;
+      treeGroup.add(topperStar);
+
+      const topperGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: starFlareTex,
+          color: 0xffffff,
+          transparent: true,
+          blending: THREE.NormalBlending,
+          depthWrite: false
+        })
+      );
+      topperGlow.position.copy(topperStar.position);
+      topperGlow.scale.set(2.5, 2.5, 1);
+      treeGroup.add(topperGlow);
+
+      const topperLight = new THREE.PointLight(0xffd058, 1.4, 14);
+      topperLight.position.copy(topperStar.position);
+      treeGroup.add(topperLight);
+
+      // Pita Emas Melingkari Pohon secara Spiral
+      const ribbonPoints = [];
+      const ribbonTurns = 4.6;
+      const ribbonSamples = 180;
+      for (let i = 0; i <= ribbonSamples; i++) {
+        const t = i / ribbonSamples;
+        const y = treeBottomY + 0.25 + t * (treeHeight - 0.55);
+        const r = getTreeRadiusAt(y) + 0.1;
+        const a = t * Math.PI * 2 * ribbonTurns;
+        ribbonPoints.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r));
+      }
+      const ribbonCurve = new THREE.CatmullRomCurve3(ribbonPoints);
+      const ribbonGeo = new THREE.TubeGeometry(ribbonCurve, 180, 0.055, 8, false);
+      const ribbonMat = new THREE.MeshStandardMaterial({
+        color: 0xf5b700,
+        emissive: 0x784b00,
+        emissiveIntensity: 0.2,
+        metalness: 0.82,
+        roughness: 0.22
+      });
+      const ribbonMesh = new THREE.Mesh(ribbonGeo, ribbonMat);
+      treeGroup.add(ribbonMesh);
+
+      // Bola Hiasan Merah, Emas, Perak, dan Biru Berkilau
+      const baubleColors = [
+        { color: 0xe11d48, emissive: 0x4c0519 },
+        { color: 0xfbbf24, emissive: 0x451a03 },
+        { color: 0xcbd5e1, emissive: 0x334155 },
+        { color: 0x2563eb, emissive: 0x1e3a8a }
+      ];
+      const baubleGeo = new THREE.SphereGeometry(0.16, 18, 18);
+      const capGeo = new THREE.CylinderGeometry(0.045, 0.055, 0.06, 8);
+      const capMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.85, roughness: 0.2 });
+
+      const baubleMats = baubleColors.map(
+        (b) =>
+          new THREE.MeshStandardMaterial({
+            color: b.color,
+            emissive: b.emissive,
+            emissiveIntensity: 0.25,
+            metalness: 0.75,
+            roughness: 0.16
+          })
+      );
+
+      const baubleCount = 54;
+      for (let i = 0; i < baubleCount; i++) {
+        const t = (i + 0.5) / baubleCount;
+        const y = treeBottomY + 0.35 + t * (treeHeight - 0.85);
+        const r = getTreeRadiusAt(y) + 0.06;
+        const a = i * 2.39996;
+
+        const bGroup = new THREE.Group();
+        const ball = new THREE.Mesh(baubleGeo, baubleMats[i % baubleMats.length]);
+        const scale = 0.85 + Math.random() * 0.42;
+        ball.scale.setScalar(scale);
+        bGroup.add(ball);
+
+        const cap = new THREE.Mesh(capGeo, capMat);
+        cap.position.y = 0.16 * scale;
+        bGroup.add(cap);
+
+        bGroup.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+        treeGroup.add(bGroup);
+      }
+
+      // Lonceng Emas (LatheGeometry) di Pohon
+      const bellProfile = [
+        new THREE.Vector2(0.01, 0.22),
+        new THREE.Vector2(0.07, 0.20),
+        new THREE.Vector2(0.10, 0.10),
+        new THREE.Vector2(0.16, 0.02),
+        new THREE.Vector2(0.18, 0.0)
+      ];
+      const bellGeo = new THREE.LatheGeometry(bellProfile, 18);
+      const bellMat = new THREE.MeshStandardMaterial({
+        color: 0xf5b700,
+        emissive: 0x451a03,
+        emissiveIntensity: 0.2,
+        metalness: 0.85,
+        roughness: 0.2,
+        side: THREE.DoubleSide
+      });
+      const clapperGeo = new THREE.SphereGeometry(0.045, 10, 10);
+
+      for (let i = 0; i < 10; i++) {
+        const t = 0.12 + (i / 10) * 0.72;
+        const y = treeBottomY + t * treeHeight;
+        const r = getTreeRadiusAt(y) + 0.12;
+        const a = i * 1.9 + 0.6;
+
+        const bellGroup = new THREE.Group();
+        const bellBody = new THREE.Mesh(bellGeo, bellMat);
+        const clapper = new THREE.Mesh(clapperGeo, bellMat);
+        clapper.position.y = 0.01;
+        bellGroup.add(bellBody, clapper);
+        bellGroup.position.set(Math.cos(a) * r, y - 0.1, Math.sin(a) * r);
+        bellGroup.rotation.z = (Math.random() - 0.5) * 0.28;
+        bellGroup.rotation.x = (Math.random() - 0.5) * 0.25;
+        treeGroup.add(bellGroup);
+      }
+
+      // Tongkat Permen (Candy Cane) di Pohon
+      const caneTex = createCandyCaneTexture();
+      const caneCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(0, -0.32, 0),
+        new THREE.Vector3(0, 0.06, 0),
+        new THREE.Vector3(0.04, 0.18, 0),
+        new THREE.Vector3(0.14, 0.20, 0),
+        new THREE.Vector3(0.20, 0.12, 0)
+      ]);
+      const caneGeo = new THREE.TubeGeometry(caneCurve, 28, 0.036, 10, false);
+      const caneMat = new THREE.MeshStandardMaterial({
+        map: caneTex,
+        roughness: 0.35,
+        metalness: 0.08
+      });
+
+      for (let i = 0; i < 10; i++) {
+        const t = 0.08 + (i / 10) * 0.74;
+        const y = treeBottomY + t * treeHeight;
+        const r = getTreeRadiusAt(y) + 0.11;
+        const a = i * 2.15 + 1.3;
+
+        const cane = new THREE.Mesh(caneGeo, caneMat);
+        cane.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+        cane.rotation.y = -a + Math.PI / 2;
+        cane.rotation.z = (Math.random() - 0.5) * 0.35;
+        treeGroup.add(cane);
+      }
+
+      // Lampu Warna-Warni Berkedip Bergantian Melilit Pohon secara Spiral
+      const fairyLights = [];
+      const lightColors = [0xe11d48, 0xf59e0b, 0x0284c7, 0x16a34a, 0xdb2777, 0xeab308];
+      const lightCount = 116;
+      const bulbGeo = new THREE.SphereGeometry(0.068, 10, 10);
+
+      for (let i = 0; i < lightCount; i++) {
+        const t = i / lightCount;
+        const y = treeBottomY + 0.18 + t * (treeHeight - 0.38);
+        const r = getTreeRadiusAt(y) + 0.13;
+        const spiralAngle = t * Math.PI * 2 * 6.5 + (i % 2) * Math.PI * 0.15;
+
+        const colHex = lightColors[i % lightColors.length];
+        const bulbMat = new THREE.MeshBasicMaterial({ color: colHex });
+        const bulb = new THREE.Mesh(bulbGeo, bulbMat);
+        bulb.position.set(Math.cos(spiralAngle) * r, y, Math.sin(spiralAngle) * r);
+
+        const halo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: softHaloTex,
+            color: colHex,
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.NormalBlending,
+            depthWrite: false
+          })
+        );
+        halo.scale.set(0.45, 0.45, 1);
+        bulb.add(halo);
+        treeGroup.add(bulb);
+
+        fairyLights.push({
+          bulb,
+          bulbMat,
+          halo,
+          baseColor: new THREE.Color(colHex),
+          groupIndex: i % 4,
+          phase: i * 0.42
+        });
+      }
+
+      const treeWarmLight = new THREE.PointLight(0xffcf70, 0.9, 12);
+      treeWarmLight.position.set(0, 2.2, 0);
+      treeGroup.add(treeWarmLight);
+
+      /* ============================================================
+         7. KOTAK-KOTAK KADO BERPITA DI BAWAH POHON
+         ============================================================ */
+      function createGiftBox(w, h, d, boxColor, ribbonColor) {
+        const g = new THREE.Group();
+        const boxMat = new THREE.MeshStandardMaterial({
+          color: boxColor,
+          roughness: 0.42,
+          metalness: 0.12
+        });
+        const ribMat = new THREE.MeshStandardMaterial({
+          color: ribbonColor,
+          roughness: 0.28,
+          metalness: 0.65
+        });
+
+        const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), boxMat);
+        box.position.y = h / 2;
+        box.castShadow = true;
+        box.receiveShadow = true;
+        g.add(box);
+
+        const rib1 = new THREE.Mesh(new THREE.BoxGeometry(w + 0.025, h + 0.025, Math.min(w, d) * 0.18), ribMat);
+        rib1.position.y = h / 2;
+        const rib2 = new THREE.Mesh(new THREE.BoxGeometry(Math.min(w, d) * 0.18, h + 0.025, d + 0.025), ribMat);
+        rib2.position.y = h / 2;
+        g.add(rib1, rib2);
+
+        const bowGeo = new THREE.TorusGeometry(Math.min(w, d) * 0.16, 0.032, 8, 16);
+        const bow1 = new THREE.Mesh(bowGeo, ribMat);
+        bow1.position.set(-0.07, h + 0.05, 0);
+        bow1.rotation.y = Math.PI / 4;
+        bow1.rotation.x = Math.PI / 3;
+        const bow2 = new THREE.Mesh(bowGeo, ribMat);
+        bow2.position.set(0.07, h + 0.05, 0);
+        bow2.rotation.y = -Math.PI / 4;
+        bow2.rotation.x = Math.PI / 3;
+        g.add(bow1, bow2);
+
+        return g;
+      }
+
+      const giftConfigs = [
+        { x: -1.45, z: 1.55, w: 0.75, h: 0.55, d: 0.75, c: 0xd91e36, r: 0xfbbf24, ry: 0.3 },
+        { x: -0.55, z: 2.05, w: 0.60, h: 0.48, d: 0.55, c: 0x1d4ed8, r: 0xe2e8f0, ry: -0.4 },
+        { x: 0.65, z: 1.95, w: 0.82, h: 0.62, d: 0.70, c: 0x059669, r: 0xfbbf24, ry: 0.2 },
+        { x: 1.55, z: 1.35, w: 0.58, h: 0.68, d: 0.58, c: 0xf59e0b, r: 0xd91e36, ry: 0.7 },
+        { x: -1.85, z: -0.65, w: 0.72, h: 0.52, d: 0.65, c: 0x7c3aed, r: 0xfbbf24, ry: -0.5 },
+        { x: 1.75, z: -0.85, w: 0.68, h: 0.50, d: 0.68, c: 0xe11d48, r: 0xf8fafc, ry: 0.8 },
+        { x: -0.25, z: -1.95, w: 0.80, h: 0.58, d: 0.64, c: 0x0284c7, r: 0xfbbf24, ry: 0.15 },
+        { x: 0.95, z: -1.75, w: 0.54, h: 0.44, d: 0.54, c: 0xb91c1c, r: 0xfbbf24, ry: -0.25 }
+      ];
+
+      giftConfigs.forEach((cfg) => {
+        const gift = createGiftBox(cfg.w, cfg.h, cfg.d, cfg.c, cfg.r);
+        const dist = Math.sqrt(cfg.x * cfg.x + cfg.z * cfg.z);
+        const groundY = Math.exp(-dist * dist * 0.055) * 0.42;
+        gift.position.set(cfg.x, groundY - 0.02, cfg.z);
+        gift.rotation.y = cfg.ry;
+        scene.add(gift);
+      });
+
+      /* ============================================================
+         8. MANUSIA SALJU (SNOWMAN)
+         ============================================================ */
+      function createSnowman() {
+        const sm = new THREE.Group();
+        const snowMat = new THREE.MeshStandardMaterial({ color: 0xedf4fc, roughness: 0.72 });
+        const coalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+        const scarfMat = new THREE.MeshStandardMaterial({ color: 0xd91e36, roughness: 0.65 });
+
+        const bottom = new THREE.Mesh(new THREE.SphereGeometry(0.56, 20, 20), snowMat);
+        bottom.position.y = 0.50;
+        bottom.castShadow = true;
+
+        const middle = new THREE.Mesh(new THREE.SphereGeometry(0.41, 20, 20), snowMat);
+        middle.position.y = 1.25;
+        middle.castShadow = true;
+
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 20, 20), snowMat);
+        head.position.y = 1.82;
+        head.castShadow = true;
+
+        sm.add(bottom, middle, head);
+
+        const nose = new THREE.Mesh(
+          new THREE.ConeGeometry(0.055, 0.28, 12),
+          new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.55 })
+        );
+        nose.rotation.x = Math.PI / 2;
+        nose.position.set(0, 1.82, 0.36);
+        sm.add(nose);
+
+        const eyeGeo = new THREE.SphereGeometry(0.032, 10, 10);
+        const eyeL = new THREE.Mesh(eyeGeo, coalMat);
+        eyeL.position.set(-0.10, 1.90, 0.25);
+        const eyeR = new THREE.Mesh(eyeGeo, coalMat);
+        eyeR.position.set(0.10, 1.90, 0.25);
+        sm.add(eyeL, eyeR);
+
+        for (let i = 0; i < 3; i++) {
+          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 10), coalMat);
+          btn.position.set(0, 1.38 - i * 0.14, 0.38 - i * 0.01);
+          sm.add(btn);
+        }
+
+        const scarfRing = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.065, 10, 20), scarfMat);
+        scarfRing.rotation.x = Math.PI / 2;
+        scarfRing.position.y = 1.56;
+        const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.42, 0.05), scarfMat);
+        scarfTail.position.set(0.16, 1.36, 0.24);
+        scarfTail.rotation.z = -0.22;
+        sm.add(scarfRing, scarfTail);
+
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.04, 20), coalMat);
+        brim.position.y = 2.06;
+        const hatBand = new THREE.Mesh(new THREE.CylinderGeometry(0.23, 0.23, 0.08, 20), scarfMat);
+        hatBand.position.y = 2.11;
+        const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.22, 0.32, 20), coalMat);
+        crown.position.y = 2.28;
+        sm.add(brim, hatBand, crown);
+
+        const twigMat = new THREE.MeshStandardMaterial({ color: 0x6b3e1f, roughness: 0.9 });
+        const armGeo = new THREE.CylinderGeometry(0.024, 0.034, 0.65, 8);
+        const armL = new THREE.Mesh(armGeo, twigMat);
+        armL.position.set(-0.52, 1.35, 0);
+        armL.rotation.z = 1.05;
+        const armR = new THREE.Mesh(armGeo, twigMat);
+        armR.position.set(0.52, 1.35, 0);
+        armR.rotation.z = -1.05;
+        sm.add(armL, armR);
+
+        return sm;
+      }
+
+      const snowman = createSnowman();
+      snowman.position.set(-3.7, 0.10, 1.9);
+      snowman.rotation.y = 0.48;
+      scene.add(snowman);
+
+      /* ============================================================
+         9. PALUNGAN KECIL / KANDANG NATAL (NATIVITY MANGER)
+         ============================================================ */
+      function createNativityManger() {
+        const nat = new THREE.Group();
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0x7c4a27, roughness: 0.88 });
+        const darkWoodMat = new THREE.MeshStandardMaterial({ color: 0x543018, roughness: 0.92 });
+        const hayMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.85 });
+        const clothMat = new THREE.MeshStandardMaterial({ color: 0xfefce8, roughness: 0.65 });
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xf5cfb3, roughness: 0.6 });
+        const snowRoofMat = new THREE.MeshStandardMaterial({ color: 0xe2eefc, roughness: 0.78 });
+
+        const floor = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 1.45), darkWoodMat);
+        floor.position.y = 0.04;
+        floor.receiveShadow = true;
+        nat.add(floor);
+
+        const postGeo = new THREE.CylinderGeometry(0.055, 0.06, 1.35, 8);
+        [
+          [-0.82, -0.58], [0.82, -0.58],
+          [-0.82, 0.58], [0.82, 0.58]
+        ].forEach(([px, pz]) => {
+          const post = new THREE.Mesh(postGeo, woodMat);
+          post.position.set(px, 0.72, pz);
+          post.castShadow = true;
+          nat.add(post);
+        });
+
+        const backWall = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.15, 0.06), darkWoodMat);
+        backWall.position.set(0, 0.65, -0.60);
+        nat.add(backWall);
+
+        const roofL = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.07, 1.6), woodMat);
+        roofL.position.set(-0.52, 1.56, 0);
+        roofL.rotation.z = 0.44;
+        roofL.castShadow = true;
+
+        const roofR = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.07, 1.6), woodMat);
+        roofR.position.set(0.52, 1.56, 0);
+        roofR.rotation.z = -0.44;
+        roofR.castShadow = true;
+
+        const snowRoofL = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.04, 1.58), snowRoofMat);
+        snowRoofL.position.set(-0.52, 1.61, 0);
+        snowRoofL.rotation.z = 0.44;
+
+        const snowRoofR = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.04, 1.58), snowRoofMat);
+        snowRoofR.position.set(0.52, 1.61, 0);
+        snowRoofR.rotation.z = -0.44;
+
+        nat.add(roofL, roofR, snowRoofL, snowRoofR);
+
+        const legGeo = new THREE.BoxGeometry(0.05, 0.42, 0.05);
+        [
+          [-0.22, -0.15, 0.32], [0.22, -0.15, -0.32],
+          [-0.22, 0.15, 0.32], [0.22, 0.15, -0.32]
+        ].forEach(([lx, lz, rz]) => {
+          const leg = new THREE.Mesh(legGeo, darkWoodMat);
+          leg.position.set(lx, 0.22, lz);
+          leg.rotation.z = rz;
+          nat.add(leg);
+        });
+
+        const cribBox = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.18, 0.38), woodMat);
+        cribBox.position.set(0, 0.34, 0.05);
+        nat.add(cribBox);
+
+        const hayBed = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 10), hayMat);
+        hayBed.scale.set(1.1, 0.36, 0.68);
+        hayBed.position.set(0, 0.42, 0.05);
+        nat.add(hayBed);
+
+        // Bayi Yesus terbungkus kain putih (perbaikan: gunakan SphereGeometry langsung)
+        const swaddle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 14), clothMat);
+        swaddle.scale.set(1.8, 0.72, 0.85);
+        swaddle.position.set(-0.02, 0.49, 0.06);
+        nat.add(swaddle);
+
+        const babyHead = new THREE.Mesh(new THREE.SphereGeometry(0.08, 14, 14), skinMat);
+        babyHead.position.set(0.15, 0.52, 0.06);
+        nat.add(babyHead);
+
+        const mangerHalo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: softHaloTex,
+            color: 0xfbbf24,
+            transparent: true,
+            opacity: 0.7,
+            blending: THREE.NormalBlending,
+            depthWrite: false
+          })
+        );
+        mangerHalo.position.set(0.08, 0.62, 0.06);
+        mangerHalo.scale.set(0.85, 0.85, 1);
+        nat.add(mangerHalo);
+
+        const mangerLight = new THREE.PointLight(0xffbe55, 1.1, 7);
+        mangerLight.position.set(0, 0.92, 0.15);
+        nat.add(mangerLight);
+
+        return nat;
+      }
+
+      const nativity = createNativityManger();
+      nativity.position.set(3.8, 0.08, 1.75);
+      nativity.rotation.y = -0.52;
+      scene.add(nativity);
+
+      /* ============================================================
+         10. SALJU TURUN PERLAHAN (TERLIHAT DI LATAR PUTIH)
+         ============================================================ */
+      const snowCount = 1350;
+      const snowPos = new Float32Array(snowCount * 3);
+      const snowVel = [];
+      for (let i = 0; i < snowCount; i++) {
+        snowPos[i * 3] = (Math.random() - 0.5) * 36;
+        snowPos[i * 3 + 1] = Math.random() * 19;
+        snowPos[i * 3 + 2] = (Math.random() - 0.5) * 36;
+        snowVel.push({
+          speedY: 0.65 + Math.random() * 0.95,
+          swaySpeed: 0.6 + Math.random() * 1.2,
+          swayAmp: 0.25 + Math.random() * 0.45,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+      const snowGeo = new THREE.BufferGeometry();
+      snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+      const snowMat = new THREE.PointsMaterial({
+        size: 0.22,
+        map: snowFlakeTex,
+        color: 0x93c5fd,
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.NormalBlending,
+        depthWrite: false
+      });
+      scene.add(new THREE.Points(snowGeo, snowMat));
+
+      /* ============================================================
+         11. KEMBANG API / PERCIKAN CAHAYA SAAT LAYAR DIKLIK
+         ============================================================ */
+      const fireworks = [];
+      const fwPalette = [0xe11d48, 0xf59e0b, 0x2563eb, 0x16a34a, 0x9333ea, 0xdb2777];
+
+      function spawnFireworkBurst(worldPos) {
+        const count = 90;
+        const positions = new Float32Array(count * 3);
+        const colors = new Float32Array(count * 3);
+        const velocities = [];
+
+        const colA = new THREE.Color(fwPalette[Math.floor(Math.random() * fwPalette.length)]);
+        const colB = new THREE.Color(fwPalette[Math.floor(Math.random() * fwPalette.length)]);
+
+        for (let i = 0; i < count; i++) {
+          positions[i * 3] = worldPos.x;
+          positions[i * 3 + 1] = worldPos.y;
+          positions[i * 3 + 2] = worldPos.z;
+
+          const theta = Math.random() * Math.PI * 2;
+          const phi = Math.acos(2 * Math.random() - 1);
+          const speed = 2.6 + Math.random() * 4.5;
+
+          velocities.push(
+            new THREE.Vector3(
+              Math.sin(phi) * Math.cos(theta) * speed,
+              Math.cos(phi) * speed + 1.2,
+              Math.sin(phi) * Math.sin(theta) * speed
+            )
+          );
+
+          const c = i % 2 === 0 ? colA : colB;
+          colors[i * 3] = c.r;
+          colors[i * 3 + 1] = c.g;
+          colors[i * 3 + 2] = c.b;
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+        const mat = new THREE.PointsMaterial({
+          size: 0.34,
+          map: particleTex,
+          vertexColors: true,
+          transparent: true,
+          opacity: 1,
+          blending: THREE.NormalBlending,
+          depthWrite: false
+        });
+
+        const points = new THREE.Points(geo, mat);
+        scene.add(points);
+
+        fireworks.push({
+          points,
+          geo,
+          mat,
+          velocities,
+          age: 0,
+          maxAge: 1.5
+        });
+      }
+
+      const clickPlane = new THREE.Plane();
+      const raycaster = new THREE.Raycaster();
+      const ndc = new THREE.Vector2();
+
+      function triggerFireworkAtScreen(clientX, clientY) {
+        ndc.x = (clientX / window.innerWidth) * 2 - 1;
+        ndc.y = -(clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(ndc, camera);
+
+        const camDir = new THREE.Vector3();
+        camera.getWorldDirection(camDir);
+        const targetCenter = new THREE.Vector3(0, 4.6, 0);
+        clickPlane.setFromNormalAndCoplanarPoint(camDir, targetCenter);
+
+        const hitPoint = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(clickPlane, hitPoint)) {
+          hitPoint.y = Math.max(1.2, Math.min(12.0, hitPoint.y));
+          spawnFireworkBurst(hitPoint);
+        }
+      }
+
+      /* ============================================================
+         12. KONTROL KAMERA INTERAKTIF (AUTO-ROTATE, MOUSE, SENTUH, ZOOM)
+         ============================================================ */
+      const orbit = {
+        theta: 0.12,
+        phi: 1.38,
+        targetTheta: 0.12,
+        targetPhi: 1.38,
+        radius: 17.2,
+        targetRadius: 17.2,
+        minRadius: 8.5,
+        maxRadius: 32,
+        minPhi: 0.55,
+        maxPhi: 1.54,
+        targetY: 4.55
+      };
+
+      function adjustCameraForScreen() {
+        const aspect = window.innerWidth / window.innerHeight;
+        camera.aspect = aspect;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+
+        if (aspect < 0.85) {
+          orbit.targetRadius = Math.max(21.5, Math.min(27, 11.2 / aspect));
+          orbit.radius = orbit.targetRadius;
+          orbit.targetY = 4.35;
+        } else {
+          orbit.targetRadius = 17.2;
+          orbit.radius = 17.2;
+          orbit.targetY = 4.55;
+        }
+      }
+      adjustCameraForScreen();
+      window.addEventListener('resize', adjustCameraForScreen);
+
+      let isDragging = false;
+      let prevX = 0;
+      let prevY = 0;
+      let dragDistance = 0;
+      let lastInteractionTime = 0;
+      let pinchStartDist = 0;
+      let pinchStartRadius = orbit.targetRadius;
+
+      const domEl = renderer.domElement;
+
+      domEl.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        dragDistance = 0;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        dragDistance += Math.abs(dx) + Math.abs(dy);
+        orbit.targetTheta -= dx * 0.007;
+        orbit.targetPhi = Math.max(orbit.minPhi, Math.min(orbit.maxPhi, orbit.targetPhi - dy * 0.005));
+        prevX = e.clientX;
+        prevY = e.clientY;
+        lastInteractionTime = performance.now();
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        if (dragDistance < 8) {
+          triggerFireworkAtScreen(e.clientX, e.clientY);
+        }
+      });
+
+      domEl.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        orbit.targetRadius = Math.max(
+          orbit.minRadius,
+          Math.min(orbit.maxRadius, orbit.targetRadius + e.deltaY * 0.012)
+        );
+      }, { passive: false });
+
+      domEl.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+          dragDistance = 0;
+        } else if (e.touches.length === 2) {
+          isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartRadius = orbit.targetRadius;
+        }
+      }, { passive: true });
+
+      domEl.addEventListener('touchmove', (e) => {
+        e.preventDefault();
+        if (e.touches.length === 1 && isDragging) {
+          const dx = e.touches[0].clientX - prevX;
+          const dy = e.touches[0].clientY - prevY;
+          dragDistance += Math.abs(dx) + Math.abs(dy);
+          orbit.targetTheta -= dx * 0.008;
+          orbit.targetPhi = Math.max(orbit.minPhi, Math.min(orbit.maxPhi, orbit.targetPhi - dy * 0.0055));
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+          lastInteractionTime = performance.now();
+        } else if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const ratio = pinchStartDist / Math.max(10, dist);
+          orbit.targetRadius = Math.max(
+            orbit.minRadius,
+            Math.min(orbit.maxRadius, pinchStartRadius * ratio)
+          );
+        }
+      }, { passive: false });
+
+      domEl.addEventListener('touchend', (e) => {
+        if (isDragging && dragDistance < 10 && e.changedTouches.length === 1) {
+          const t = e.changedTouches[0];
+          triggerFireworkAtScreen(t.clientX, t.clientY);
+        }
+        if (e.touches.length < 2) pinchStartDist = 0;
+        if (e.touches.length === 0) isDragging = false;
+      });
+
+      /* ============================================================
+         13. ANIMATION LOOP UTAMA
+         ============================================================ */
+      const clock = new THREE.Clock();
+
+      function animate() {
+        requestAnimationFrame(animate);
+
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const elapsed = clock.getElapsedTime();
+
+        starUniforms.uTime.value = elapsed;
+
+        // Pohon berputar pelan otomatis + putaran bintang puncak
+        treeGroup.rotation.y += dt * 0.16;
+        topperStar.rotation.y = elapsed * 0.75;
+        const starPulse = 1 + Math.sin(elapsed * 2.8) * 0.09;
+        topperGlow.scale.set(2.5 * starPulse, 2.5 * starPulse, 1);
+
+        // Bintang Betlehem berkilau lembut
+        const bethPulse = 1 + Math.sin(elapsed * 2.1) * 0.12;
+        bethSprite.scale.set(4.8 * bethPulse, 4.8 * bethPulse, 1);
+
+        // Lampu warna-warni berkedip bergantian
+        const activeGroup = Math.floor(elapsed * 2.2) % 4;
+        for (let i = 0; i < fairyLights.length; i++) {
+          const fl = fairyLights[i];
+          const isTurn = fl.groupIndex === activeGroup;
+          const wave = 0.55 + 0.45 * Math.sin(elapsed * 4.5 + fl.phase);
+          const intensity = isTurn ? 1.0 : 0.35 + wave * 0.4;
+          fl.bulbMat.color.copy(fl.baseColor).multiplyScalar(intensity);
+          fl.halo.material.opacity = isTurn ? 0.92 : 0.25 + wave * 0.3;
+          const s = isTurn ? 0.52 : 0.32;
+          fl.halo.scale.set(s, s, 1);
+        }
+
+        // Animasi salju turun perlahan
+        const sArr = snowGeo.attributes.position.array;
+        for (let i = 0; i < snowCount; i++) {
+          const v = snowVel[i];
+          sArr[i * 3 + 1] -= v.speedY * dt;
+          sArr[i * 3] += Math.sin(elapsed * v.swaySpeed + v.phase) * v.swayAmp * dt;
+          if (sArr[i * 3 + 1] < 0.05) {
+            sArr[i * 3 + 1] = 18.5 + Math.random() * 1.5;
+            sArr[i * 3] = (Math.random() - 0.5) * 36;
+            sArr[i * 3 + 2] = (Math.random() - 0.5) * 36;
+          }
+        }
+        snowGeo.attributes.position.needsUpdate = true;
+
+        // Animasi kembang api / percikan cahaya klik
+        for (let i = fireworks.length - 1; i >= 0; i--) {
+          const fw = fireworks[i];
+          fw.age += dt;
+          const arr = fw.geo.attributes.position.array;
+          for (let j = 0; j < fw.velocities.length; j++) {
+            const vel = fw.velocities[j];
+            vel.y -= 4.2 * dt;
+            vel.multiplyScalar(0.985);
+            arr[j * 3] += vel.x * dt;
+            arr[j * 3 + 1] += vel.y * dt;
+            arr[j * 3 + 2] += vel.z * dt;
+          }
+          fw.geo.attributes.position.needsUpdate = true;
+          fw.mat.opacity = Math.max(0, 1 - fw.age / fw.maxAge);
+
+          if (fw.age >= fw.maxAge) {
+            scene.remove(fw.points);
+            fw.geo.dispose();
+            fw.mat.dispose();
+            fireworks.splice(i, 1);
+          }
+        }
+
+        // Kontrol kamera halus
+        if (!isDragging && performance.now() - lastInteractionTime > 2600) {
+          orbit.targetTheta += dt * 0.045;
+        }
+        orbit.theta += (orbit.targetTheta - orbit.theta) * 0.08;
+        orbit.phi += (orbit.targetPhi - orbit.phi) * 0.08;
+        orbit.radius += (orbit.targetRadius - orbit.radius) * 0.1;
+
+        camera.position.x = orbit.radius * Math.sin(orbit.phi) * Math.sin(orbit.theta);
+        camera.position.y = orbit.targetY + orbit.radius * Math.cos(orbit.phi);
+        camera.position.z = orbit.radius * Math.sin(orbit.phi) * Math.cos(orbit.theta);
+        camera.lookAt(0, orbit.targetY, 0);
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>
